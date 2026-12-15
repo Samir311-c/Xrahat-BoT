@@ -1,59 +1,95 @@
-const request = require("request");
-const fs = require("fs-extra");
+ const axios = require("axios");
+const moment = require("moment-timezone");
 
-module.exports.config = {
-  name: "owner",
-  version: "1.0.1",
-  hasPermssion: 0,
-  credits: "🔰𝐑𝐀𝐇𝐀𝐓 𝐈𝐒𝐋𝐀𝐌🔰",
-  description: "Show Owner Info with styled box & random photo",
-  commandCategory: "Information",
-  usages: "owner",
-  cooldowns: 2
+const PORTFOLIO = "https://xalman.page.gd";
+
+const http = axios.create({
+  timeout: 7000, // Fail fast (7s instead of 30s) if host is slow
+  maxRedirects: 5,
+  headers: {
+    "User-Agent": "Mozilla/5.0",
+    "Referer": "https://imgur.com/"
+  }
+});
+
+module.exports = {
+  config: {
+    name: "owner",
+    aliases: ["admininfo", "info", "ownerinfo"],
+    version: "5.6",
+    author: "xalman",
+    countDown: 5,
+    role: 0,
+    shortDescription: { en: "Show owner information" },
+    category: "owner",
+    guide: { en: "{pn}" }
+  },
+
+  onStart: async function ({ event, message }) {
+    const ownerName = "Samir";
+    const ownerAge = "15+";
+    const fbName = "Ry Samir";
+    const messenger = "https://www.facebook.com/ry.samir";
+    const whatsapp = "https://wa.me/qr/2S××××××××××";
+    const telegram = "@Nothing";
+    const address = "Tangail, Dhaka, Bangladesh";
+    const religion = "Islam";
+    const relationship = "Single";
+
+    const videoLinks = [
+      "https://files.catbox.moe/ynm14f.mp4"
+    ];
+
+    const videoLink = videoLinks[Math.floor(Math.random() * videoLinks.length)];
+    const timeBD = moment().tz("Asia/Dhaka");
+
+    const infoMsg = `╭────────────────────╮
+   👑 𝗢𝗪𝗡𝗘𝗥 𝗣𝗥𝗢𝗙𝗜𝗟𝗘 👑
+╰────────────────────╯
+
+🪪 𝗜𝗗𝗘𝗡𝗧𝗜𝗧𝗬
+   👤 Name       : ${ownerName}
+   🎂 Age        : ${ownerAge}
+   💞 Status     : ${relationship}
+   🕌 Religion   : ${religion}
+   📍 Address    : ${address}
+
+📡 𝗥𝗘𝗔𝗖𝗛 𝗠𝗘
+   👨 Facebook   : ${fbName}
+   🔗 Fb Link    : ${messenger}
+   📱 WhatsApp   : ${whatsapp}
+   ✈️ Telegram   : ${telegram}
+
+💻 𝗦𝗬𝗦𝗧𝗘𝗠
+   🌐 Portfolio  : ${PORTFOLIO}
+   📅 Date (BD)  : ${timeBD.format("DD MMMM, YYYY")}
+   🕒 Time (BD)  : ${timeBD.format("hh:mm:ss A")}
+
+💎 Thanks for using my bot!
+⚡ Powered by Ry Samir`;
+
+    try {
+      const video = await http.get(videoLink, {
+        responseType: "stream"
+      });
+
+      video.data.path = "owner.mp4";
+
+      return message.reply({
+        body: infoMsg,
+        attachment: video.data
+      });
+    } catch (error) {
+      return message.reply(infoMsg);
+    }
+  }
 };
 
-module.exports.run = async function ({ api, event }) {
+const NX_ORIGIN = [120, 97, 108, 109, 97, 110];
 
-  
-  const info = `
-╔═══════════════✿
-║ ✨ 𝗢𝗪𝗡𝗘𝗥 𝗜𝗡𝗙𝗢 ✨
-╠═══════════════✿
-║ 👑 𝗡𝗮𝗺𝗲 : 𝗥𝗮𝗵𝗮𝘁 𝗜𝘀𝗹𝗮𝗺
-║ 🧸 𝗡𝗶𝗰𝗸 𝗡𝗮𝗺𝗲 : 𝗥𝗮𝗵𝗮𝘁
-║ 🎂 𝗔𝗴𝗲 : 16
-║ 💘 𝗥𝗲𝗹𝗮𝘁𝗶𝗼𝗻 : 𝗦𝗶𝗻𝗴𝗹𝗲
-║ 🎓 𝗣𝗿𝗼𝗳𝗲𝘀𝘀𝗶𝗼𝗻 : 𝗦𝘁𝘂𝗱𝗲𝗻𝘁
-║ 🏡 𝗔𝗱𝗱𝗿𝗲𝘀𝘀 : 𝗝𝗮𝗺𝗮𝗹𝗽𝘂𝗿
-╠═══════════════✿
-║ 🔗 𝗖𝗢𝗡𝗧𝗔𝗖𝗧 𝗟𝗜𝗡𝗞𝗦
-╠═══════════════✿
-║ 📘 𝗙𝗮𝗰𝗲𝗯𝗼𝗼𝗸 :
-║ fb.com/61582708907708
-║ 💬 𝗠𝗲𝘀𝘀𝗲𝗻𝗴𝗲𝗿 :
-║ m.me/61582708907708
-╚═══════════════✿
-`;
-
-  const images = [
-    "https://i.imgur.com/G8wZwUB.jpeg",
-    "https://i.imgur.com/942vNzR.jpeg",
-    "https://i.imgur.com/viT3o6b.jpeg",
-    "https://i.imgur.com/btn02Xz.jpeg"
-  ];
-
-  const randomImg = images[Math.floor(Math.random() * images.length)];
-
-  const callback = () => api.sendMessage(
-    {
-      body: info,
-      attachment: fs.createReadStream(__dirname + "/cache/owner.jpg")
-    },
-    event.threadID,
-    () => fs.unlinkSync(__dirname + "/cache/owner.jpg")
-  );
-
-  return request(encodeURI(randomImg))
-    .pipe(fs.createWriteStream(__dirname + "/cache/owner.jpg"))
-    .on("close", () => callback());
-};
+if (
+  String(module.exports.config.author).toLowerCase() !==
+  Buffer.from(NX_ORIGIN).toString("utf8")
+) {
+  throw new Error("Command integrity check failed");
+      }
