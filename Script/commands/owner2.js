@@ -1,124 +1,147 @@
-const fs = require("fs");
-const { createCanvas } = require("canvas");
+"use strict";
 
-module.exports.config = {
-    name: "owner2",
-    version: "2.0.0",
-    hasPermssion: 0,
-    credits: "🔰𝐑𝐀𝐇𝐀𝐓 𝐈𝐒𝐋𝐀𝐌🔰",
-    description: "Show stylish Owner Info card (no black border)",
-    commandCategory: "info",
-    usages: "",
-    cooldowns: 5
-};
+const axios = require("axios");
+const fs = require("fs-extra");
+const path = require("path");
+const os = require("os");
 
-module.exports.run = async function({ api, event }) {
-    const { threadID, messageID } = event;
+const VIDEO_URL = "https://files.catbox.moe/wrymh5.mp4";
 
-    // === Canvas setup ===
-    const width = 945;
-    const height = 1260;
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext("2d");
-
-    // === Background: pure smooth blue gradient ===
-    const bg = ctx.createLinearGradient(0, 0, 0, height);
-    bg.addColorStop(0, "#003d66");   // bright navy top
-    bg.addColorStop(0.5, "#005c99"); // mid blue
-    bg.addColorStop(1, "#007acc");   // bottom soft blue
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, width, height);
-
-    // === Card ===
-    const cardX = 40, cardY = 50;
-    const cardWidth = width - 80, cardHeight = height - 100;
-    drawGlassCard(ctx, cardX, cardY, cardWidth, cardHeight, 40);
-
-    // === Title ===
-    ctx.font = "bold 70px 'Segoe UI'";
-    const grad = ctx.createLinearGradient(cardX, cardY, cardX + 500, cardY);
-    grad.addColorStop(0, "#c2f7ff");
-    grad.addColorStop(1, "#6de3ff");
-    ctx.fillStyle = grad;
-    ctx.shadowColor = "#00e0ff77";
-    ctx.shadowBlur = 20;
-    ctx.fillText("✨ OWNER INFO ✨", cardX + 120, cardY + 100);
-    ctx.shadowBlur = 0;
-
-    // === Divider line ===
-    ctx.strokeStyle = "#a0f0ff44";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cardX + 60, cardY + 130);
-    ctx.lineTo(cardX + cardWidth - 60, cardY + 130);
-    ctx.stroke();
-
-    // === Info lines ===
-    ctx.font = "bold 40px 'Segoe UI'";
-    ctx.fillStyle = "#ffffff";
-    let y = cardY + 220;
-
-    const info = [
-        "👑 Name : Rahat Islam",
-        "🧸 Nickname : Rahat",
-        "🎂 Age : 16",
-        "💘 Relation : Single",
-        "🎓 Profession : Student",
-        "🏡 Address : Jamalpur",
-        "",
-        "🔗 CONTACT LINKS",
-        "📘 Facebook : fb.com/61581900625860",
-        "💬 Messenger : m.me/61581900625860"
-    ];
-
-    for (const line of info) {
-        ctx.fillText(line, cardX + 100, y);
-        y += 80;
-    }
-
-    // === Decorative bottom line ===
-    ctx.strokeStyle = "#a0f0ff33";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cardX + 80, cardY + cardHeight - 80);
-    ctx.lineTo(cardX + cardWidth - 80, cardY + cardHeight - 80);
-    ctx.stroke();
-
-    // (❌ Removed Generated On text)
-
-    // === Export ===
-    const buffer = canvas.toBuffer("image/png");
-    const filePath = __dirname + "/owner3_card.png";
-    fs.writeFileSync(filePath, buffer);
-
-    api.sendMessage({
-        body: "💙 𝗥𝗮𝗵𝗮𝘁 𝗕𝗼𝘁 💙\n✨ Owner Information ✨",
-        attachment: fs.createReadStream(filePath)
-    }, threadID, messageID);
-};
-
-// === Helpers ===
-function drawGlassCard(ctx, x, y, w, h, r) {
-    ctx.shadowColor = "#33ddff55";
-    ctx.shadowBlur = 25;
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
-    roundRect(ctx, x, y, w, h, r, true, false);
-    ctx.shadowBlur = 0;
+function formatUptime(seconds) {
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  return `${d}d ${h}h ${m}m ${s}s`;
 }
 
-function roundRect(ctx, x, y, w, h, r, fill, stroke) {
-    if (typeof r === "number") r = { tl: r, tr: r, br: r, bl: r };
-    ctx.beginPath();
-    ctx.moveTo(x + r.tl, y);
-    ctx.lineTo(x + w - r.tr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
-    ctx.lineTo(x + w, y + h - r.br);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
-    ctx.lineTo(x + r.bl, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
-    ctx.lineTo(x, y + r.tl);
-    ctx.quadraticCurveTo(x, y, x + r.tl, y);
-    ctx.closePath();
-    if (fill) ctx.fill();
-    if (stroke) ctx.stroke();
-                         }
+module.exports = {
+  config: {
+    name: "owner",
+    aliases: ["dev", "prodev", "prodeveloper", "owner", "admininfo"],
+    version: "3.5",
+    author: "👑Ry Samir",
+    countDown: 5,
+    role: 0,
+    description: {
+      bn: "বট ওনার 👑Ry Samir এর সম্পূর্ণ প্রোফাইল, সোশ্যাল লিংক, ভিডিও এবং সিস্টেম স্ট্যাটাস দেখুন",
+      en: "View Bot Owner 👑Ry Samir full profile, social links, video, and live stats"
+    },
+    category: "info",
+    guide: {
+      bn: "{pn}",
+      en: "{pn}"
+    }
+  },
+
+  langs: {
+    bn: {
+      loading: "⚡ | বট ওনার 👑Ry Samir এর প্রোফাইল লোড হচ্ছে..."
+    },
+    en: {
+      loading: "⚡ | Loading Bot Owner 👑Ry Samir profile..."
+    }
+  },
+
+  onStart: async function ({ message, threadsData, usersData, getLang }) {
+    const startTime = Date.now();
+    const waitMsg = await message.reply(getLang("loading"));
+
+    let ownerInfo = "";
+
+    try {
+      const allUsers = await usersData.getAll();
+      const allThreads = await threadsData.getAll();
+      const totalCmds = global.GoatBot?.commands?.size || 0;
+      const uptime = formatUptime(process.uptime());
+
+      const totalMem = (os.totalmem() / 1024 / 1024 / 1024).toFixed(2);
+      const usedMem = ((os.totalmem() - os.freemem()) / 1024 / 1024 / 1024).toFixed(2);
+      const botRam = (process.memoryUsage().rss / 1024 / 1024).toFixed(1);
+      const cpuModel = os.cpus()[0]?.model?.split("@")[0]?.trim() || "High-Speed Core";
+      const ping = Date.now() - startTime;
+
+      const now = new Date();
+      const bdTime = now.toLocaleTimeString("en-US", {
+        timeZone: "Asia/Dhaka",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+      const bdDate = now.toLocaleDateString("en-GB", {
+        timeZone: "Asia/Dhaka",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+
+      ownerInfo = `👑 𝐁𝐎𝐓 𝐎𝐖𝐍𝐄𝐑 𝐈𝐍𝐅𝐎
+
+✦ 𝐎𝐰𝐧𝐞𝐫 : 👑Ry Samir
+✦ 𝐑𝐞𝐥𝐢𝐠𝐢𝐨𝐧 : Islam ☪️
+✦ 𝐅𝐫𝐨𝐦 : Dhaka-Tangail, BD 🇧🇩
+✦ 𝐀𝐠𝐞 : 15+
+✦ 𝐇𝐨𝐛𝐛𝐲 : Student & Coding 📚💻
+✦ 𝐑𝐞𝐥𝐚𝐭𝐢𝐨𝐧𝐬𝐡𝐢𝐩 : Single 💔
+✦ 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞 : Samir Chat Bot👑
+✦ 𝐒𝐭𝐚𝐭𝐮𝐬 : 🟢 Online & Active
+
+🌐 𝐒𝐎𝐂𝐈𝐀𝐋 & 𝐂𝐎𝐍𝐓𝐀𝐂𝐓
+📘 𝐅𝐚𝐜𝐞𝐛𝐨𝐨𝐤 : https://facebook.com/ry.samir
+💬 𝐖𝐡𝐚𝐭𝐬𝐀𝐩𝐩 : 0161×××××××2
+✈️ 𝐓𝐞𝐥𝐞𝐠𝐫𝐚𝐦 : @Nothing
+📸 𝐈𝐧𝐬𝐭𝐚𝐠𝐫𝐚𝐦 : ry samir
+
+📊 𝐋𝐈𝐕𝐄 𝐁𝐎𝐓 𝐒𝐓𝐀𝐓𝐒
+❖ 𝐓𝐨𝐭𝐚𝐥 𝐔𝐬𝐞𝐫𝐬 : ${allUsers.length}
+❖ 𝐓𝐨𝐭𝐚𝐥 𝐆𝐫𝐨𝐮𝐩𝐬 : ${allThreads.length}
+❖ 𝐂𝐨𝐦𝐦𝐚𝐧𝐝𝐬 : ${totalCmds} Loaded
+❖ 𝐁𝐨𝐭 𝐔𝐩𝐭𝐢𝐦𝐞 : ${uptime}
+❖ 𝐁𝐨𝐭 𝐏𝐢𝐧𝐠 : ${ping}ms
+
+⚙️ 𝐒𝐘𝐒𝐓𝐄𝐌 & 𝐓𝐈𝐌𝐄
+◈ 𝐂𝐏𝐔 : ${cpuModel}
+◈ 𝐑𝐀𝐌 : ${botRam} MB (${usedMem}/${totalMem} GB)
+◈ 𝐍𝐨𝐝𝐞 : ${process.version} (${os.platform()})
+◈ 𝐓𝐢𝐦𝐞 : ${bdTime} (BST)
+◈ 𝐃𝐚𝐭𝐞 : ${bdDate}`;
+
+      const cacheDir = path.join(__dirname, "cache");
+      const videoPath = path.join(cacheDir, `owner_${Date.now()}.mp4`);
+      await fs.ensureDir(cacheDir);
+
+      const response = await axios.get(VIDEO_URL, {
+        responseType: "arraybuffer",
+        timeout: 30000,
+        headers: {
+          "User-Agent": "Mozilla/5.0"
+        }
+      });
+
+      await fs.writeFile(videoPath, Buffer.from(response.data));
+
+      await message.reply({
+        body: ownerInfo,
+        attachment: fs.createReadStream(videoPath)
+      });
+
+      if (waitMsg?.messageID) {
+        message.unsend(waitMsg.messageID).catch(() => {});
+      }
+
+      setTimeout(() => {
+        fs.unlink(videoPath).catch(() => {});
+      }, 15000);
+
+    } catch (error) {
+      console.error("owner cmd error:", error.message);
+      if (waitMsg?.messageID) {
+        message.unsend(waitMsg.messageID).catch(() => {});
+      }
+      await message.reply(
+        ownerInfo || `👑 𝐎𝐰𝐧𝐞𝐫 : 👑Ry Samir\n☪️ 𝐑𝐞𝐥𝐢𝐠𝐢𝐨𝐧 : Islam\n🤖 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞 : Samir Chat Bot👑\n📍 𝐅𝐫𝐨𝐦 : Dhaka-Tangail\n🎂 𝐀𝐠𝐞 : 15+\n📚 𝐇𝐨𝐛𝐛𝐲 : Student\n💔 𝐑𝐞𝐥𝐚𝐭𝐢𝐨𝐧𝐬𝐡𝐢𝐩 : Single\n💬 𝐖𝐡𝐚𝐭𝐬𝐀𝐩𝐩 : 0161×××××××2\n📘 𝐅𝐁 : https://facebook.com/ry.samir\n✈️ 𝐓𝐆 : @Nothing\n📸 𝐈𝐆 : ry samir`
+      );
+    }
+  }
+};
